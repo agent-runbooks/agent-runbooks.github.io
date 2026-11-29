@@ -66,6 +66,8 @@ END = re.compile(r'^end: (\S+) \(', re.M)
 TABLE = 'Then show the human this table as it is, as markdown and not in a code block:'
 NAME = re.compile(r'(?<![\w-])\d{2}-[\w.-]+?\.(?:md|json)(?![\w])')
 FLOW_END = re.compile(r"\bend\('([\w-]+)', '([^'\\]*)'\)")
+# Finder's metadata of a folder: not text, and no part of a run.
+FINDER = '.DS_Store'
 
 # What to do at a launch, given its label and seconds, or at the question, given 'question' and None: None lets
 # the attempt finish, ('kill', s) kills the session s seconds in, ('answer', choice) answers the question.
@@ -90,11 +92,11 @@ def git(clone: str, *args: str) -> str:
 
 
 def materialize(clone: str, sha: str, dest: str) -> None:
-    """The pinned commit of a clone, extracted to dest with git archive; the clone's working tree is not read."""
+    """The pinned commit of a clone, extracted to dest with git archive. The clone's working tree is not read."""
     if subprocess.run(['git', '-C', clone, 'cat-file', '-e', sha + '^{commit}'], capture_output=True).returncode:
-        fail(f'{clone}: no commit {sha}; fetch it first')
+        fail(f'{clone}: no commit {sha}, fetch it first')
     if not git(clone, 'branch', '-r', '--contains', sha).strip():
-        fail(f'{clone}: {sha} is on no remote branch; pin a commit that is pushed')
+        fail(f'{clone}: {sha} is on no remote branch, pin a commit that is pushed')
     os.makedirs(dest)
     archive = subprocess.Popen(['git', '-C', clone, 'archive', sha], stdout=subprocess.PIPE)
     subprocess.run(['tar', '-x', '-C', dest], stdin=archive.stdout, check=True)
@@ -167,7 +169,7 @@ class Recording:
         self.progress = read(os.path.join(fixture, 'progress.md'))
         self.calls = {c['id']: c for c in self.state['calls']}
         if any(c['attempt'] != 1 for c in self.state['calls']):
-            fail('the recording has a call launched twice; the replay expects one attempt each')
+            fail('the recording has a call launched twice, and the replay expects one attempt each')
         self.replies: dict[str, dict[str, Any]] = {}
         for line in self.progress.splitlines():
             for label in self.calls:
@@ -621,6 +623,8 @@ def scan(paths: list[str]) -> None:
     for root in paths:
         for folder, _, names in os.walk(root):
             for name in names:
+                if name == FINDER:
+                    continue
                 path = os.path.join(folder, name)
                 text = read(path)
                 for example in EXAMPLES:
@@ -637,7 +641,7 @@ def import_run(source: str) -> None:
     shutil.rmtree(target, ignore_errors=True)
     for folder, _, names in os.walk(source):
         for name in sorted(names):
-            if name == 'state.lock':
+            if name in ('state.lock', FINDER):
                 continue
             path = os.path.join(folder, name)
             text = read(path)
@@ -687,6 +691,8 @@ def main() -> int:
         return 0
 
     pins = json.loads(read(os.path.join(DEMO, 'pins.json')))
+    # Under `uv run` the engine prints `uv run` as its launcher, and the output must not depend on how the build ran.
+    os.environ.pop('UV', None)
     shutil.rmtree(BUILD, ignore_errors=True)
     skills, gallery = os.path.join(BUILD, 'skills'), os.path.join(BUILD, 'gallery')
     materialize(os.path.abspath(args.skills), pins['skills'], skills)
@@ -706,7 +712,8 @@ def main() -> int:
     write(os.path.join(runs, RUN_ID + '.json'), dump(finished(ctx.view, os.path.join(skills, FIXTURE), ctx.scrub_recorded)))
     imported = os.path.join(DEMO, 'runs')
     for name in sorted(os.listdir(imported)) if os.path.isdir(imported) else []:
-        write(os.path.join(runs, name + '.json'), dump(finished(ctx.view, os.path.join(imported, name), lambda s: s)))
+        if os.path.isdir(os.path.join(imported, name)):
+            write(os.path.join(runs, name + '.json'), dump(finished(ctx.view, os.path.join(imported, name), lambda s: s)))
 
     build_viewer(ctx.view, os.path.join(skills, VIEWER))
     scan([os.path.join(PUBLIC, 'demo'), runs, os.path.join(PUBLIC, 'viewer'), imported, REFERENCE])

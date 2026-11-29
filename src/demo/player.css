@@ -1,4 +1,4 @@
-/* The window sits on the night band and keeps the night colours in both themes; the page of the run on its right follows the system theme. */
+/* The window sits on the night band and keeps the night colours in both themes. The page of the run on its right follows the system theme. */
 .player {
   --pane-h: clamp(480px, 66vh, 640px);
   --term: var(--night-2);

@@ -52,7 +52,7 @@ function quote(s: string): string {
   return /^[\w@%+=:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, `'"'"'`)}'`;
 }
 
-/** json.dumps with its default separators; ascii as ensure_ascii. */
+/** json.dumps with its default separators, ascii as ensure_ascii. */
 function pyJson(value: unknown, ascii: boolean): string {
   if (value === null || value === undefined) return 'null';
   if (typeof value === 'string') {
@@ -532,7 +532,7 @@ export class DemoRun {
     return `${label(record)}: ${pyJson({ status: record.status, ...(record.reply ?? {}) }, false)}`;
   }
 
-  /** A command: its handler, then the engine's advance; returns its stdout and sets the outcome. */
+  /** A command: its handler, then the engine's advance. Returns its stdout and sets the outcome. */
   private run(handler: () => void): string {
     handler();
     const opened: { record: Rec; question: string }[] = [];

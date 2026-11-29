@@ -41,4 +41,7 @@ jobs:
         run: pnpm demo:build
       - name: The committed data is what the build gives
         working-directory: site
-        run: git diff --exit-code -- public demo/runs
+        # git diff alone passes over a file the build added and nobody committed.
+        run: |
+          git add --intent-to-add -- public demo/runs
+          git diff --exit-code -- public demo/runs

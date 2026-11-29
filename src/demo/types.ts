@@ -200,7 +200,7 @@ export interface FileEntry {
   name: string;
   /** Bytes. */
   size: number;
-  /** Seconds since the epoch; the page re-fetches a file when size or mtime changes. */
+  /** Seconds since the epoch. The page re-fetches a file when size or mtime changes. */
   mtime: number;
 }
 

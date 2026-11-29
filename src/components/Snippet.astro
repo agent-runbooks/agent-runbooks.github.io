@@ -26,8 +26,12 @@ const { text, label, wrap = false } = Astro.props;
   document.addEventListener('click', async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-copy]');
     if (!button) return;
-    await navigator.clipboard.writeText(button.dataset.copy ?? '');
-    button.textContent = 'Copied';
+    // There is no clipboard outside a secure context, and the browser may refuse the write.
+    const copied = await navigator.clipboard?.writeText(button.dataset.copy ?? '').then(
+      () => true,
+      () => false,
+    );
+    button.textContent = copied ? 'Copied' : 'Copy failed';
     setTimeout(() => (button.textContent = 'Copy'), 1600);
   });
 </script>

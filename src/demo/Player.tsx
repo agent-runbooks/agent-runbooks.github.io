@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { DemoRun } from './engine';
 import type { DemoBase, DemoEvent, ViewerState } from './types';
 import './player.css';
@@ -10,7 +10,7 @@ interface ViewerWindow extends Window {
   __demo?: { set(data: { state: ViewerState; files: Record<string, string> }): void };
 }
 
-/** A recorded step of a minute or two replays in a few seconds; the timer on screen still counts the recorded time. */
+/** A recorded step of a minute or two replays in a few seconds. The timer on screen still counts the recorded time. */
 function replayMs(seconds: number): number {
   return Math.min(5200, Math.max(2600, seconds * 55));
 }
@@ -49,9 +49,11 @@ function parseTable(markdown: string): string[][] {
     .map((line) =>
       line
         .trim()
+        // The engine writes a pipe inside a cell as `\|`.
+        .replace(/\\\|/g, '\0')
         .replace(/^\||\|$/g, '')
         .split('|')
-        .map((cell) => cell.trim().replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/`/g, '')),
+        .map((cell) => cell.trim().replace(/\0/g, '|').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/`/g, '')),
     );
 }
 
@@ -72,9 +74,12 @@ export default function Player({ src, viewer }: Props) {
   const [base, setBase] = useState<DemoBase | null>(null);
   const [failed, setFailed] = useState(false);
   const [events, setEvents] = useState<DemoEvent[]>([]);
-  const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
+  /** The page clock at the start of the wait under way, moved forward by the pauses in it. */
   const [stepStart, setStepStart] = useState(0);
+  /** The page clock at which the replay was paused, null while it plays. */
+  const [pausedAt, setPausedAt] = useState<number | null>(0);
+  const playing = pausedAt === null;
   const [tick, setTick] = useState(0);
   const [pane, setPane] = useState<Pane>('session');
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -85,6 +90,8 @@ export default function Player({ src, viewer }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const lastTop = useRef(0);
+  const replays = useRef(0);
 
   // The iframe is in the server-rendered page and may finish loading before this component hydrates,
   // so its load event cannot be relied on.
@@ -114,18 +121,25 @@ export default function Player({ src, viewer }: Props) {
   const ended = last?.type === 'end';
   const canKill = !!running || waiting;
 
-  /** Recorded seconds the running step has spent so far, at the replay's pace. */
-  const elapsed = useCallback(
-    (now: number) => {
-      if (!running) return 0;
-      return Math.min(1, (now - stepStart) / replayMs(running.seconds)) * running.seconds;
-    },
-    [running, stepStart],
-  );
+  /** Recorded seconds the running step has spent so far, at the replay's pace. A pause holds it. */
+  const elapsed = useCallback(() => {
+    if (!running) return 0;
+    const spent = (pausedAt ?? performance.now()) - stepStart;
+    return Math.min(1, Math.max(0, spent / replayMs(running.seconds))) * running.seconds;
+  }, [running, stepStart, pausedAt]);
 
   const advance = useCallback(() => {
     const event = run.current?.next();
-    if (event) setEvents((list) => [...list, event]);
+    if (!event) return;
+    // A launch and a question both start a wait the visitor can cut short by killing the session. The start of the
+    // wait goes into the same update as the event: a render of the event with the start of an earlier wait would
+    // end the step at once.
+    if (event.type === 'launch' || event.type === 'question') {
+      const now = performance.now();
+      setStepStart(now);
+      setPausedAt((at) => (at === null ? null : now));
+    }
+    setEvents((list) => [...list, event]);
   }, []);
 
   // Start once the window is on screen, unless the visitor asked for less motion.
@@ -136,7 +150,7 @@ export default function Player({ src, viewer }: Props) {
       ([entry]) => {
         if (entry?.isIntersecting) {
           setStarted(true);
-          setPlaying(true);
+          setPausedAt(null);
         }
       },
       { threshold: 0.45 },
@@ -144,11 +158,6 @@ export default function Player({ src, viewer }: Props) {
     observer.observe(root.current);
     return () => observer.disconnect();
   }, [base, started]);
-
-  // A launch and a question both start a wait the visitor can cut short by killing the session.
-  useEffect(() => {
-    if (last?.type === 'launch' || last?.type === 'question') setStepStart(performance.now());
-  }, [last]);
 
   // Reveal the next event. A question waits for the visitor.
   useEffect(() => {
@@ -172,24 +181,31 @@ export default function Player({ src, viewer }: Props) {
     const win = frame.current?.contentWindow as ViewerWindow | null | undefined;
     if (!win?.__demo) return;
     const { state, files } = run.current.viewer();
-    const now = running ? new Date(Date.parse(last.at) + elapsed(performance.now()) * 1000).toISOString().replace(/\.\d+Z$/, 'Z') : state.now;
-    win.__demo.set({ state: { ...state, now }, files });
+    const now = running ? new Date(Date.parse(last.at) + elapsed() * 1000).toISOString().replace(/\.\d+Z$/, 'Z') : state.now;
+    // The page keeps the HTML of a file by its size and mtime, and a replay with other kills can give the same
+    // name, size and second to another text. The fraction of a second sets the replays apart.
+    const entries = state.files.map((f) => ({ ...f, mtime: f.mtime + replays.current / 1000 }));
+    win.__demo.set({ state: { ...state, now, files: entries }, files });
   }, [viewerReady, runExists, last, running, elapsed, tick]);
 
-  // New lines push the log up smoothly. A visitor who scrolled back to read is left where they are.
+  // New lines push the log up smoothly. A visitor who scrolled back to read is left where they are. On a narrow
+  // screen the log is not laid out while the other pane shows, so it catches up when its pane comes back.
   useEffect(() => {
     const el = log.current;
     if (!el || !follow.current) return;
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lastTop.current = el.scrollTop;
     el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-  }, [events]);
+  }, [events, pane]);
 
-  // Only the visitor's own scrolling decides whether the log follows: the smooth scroll above fires scroll events too.
-  const onUserScroll = () => {
-    requestAnimationFrame(() => {
-      const el = log.current;
-      if (el) follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-    });
+  // The log stops following when the visitor scrolls up and follows again near its end. The scroll above only
+  // goes down, so it is never taken for the visitor's.
+  const onScroll = () => {
+    const el = log.current;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 60) follow.current = true;
+    else if (el.scrollTop < lastTop.current) follow.current = false;
+    lastTop.current = el.scrollTop;
   };
 
   if (failed) {
@@ -204,21 +220,30 @@ export default function Player({ src, viewer }: Props) {
     );
   }
 
+  /** Plays on, with the wait under way taken up where the pause held it. */
+  const play = () => {
+    if (pausedAt === null) return;
+    const held = performance.now() - pausedAt;
+    setStepStart((start) => start + held);
+    setPausedAt(null);
+  };
+
   const restart = () => {
     if (!base) return;
     run.current = new DemoRun(base);
+    replays.current += 1;
     follow.current = true;
     setEvents([]);
     setOpen({});
     setStarted(true);
-    setPlaying(true);
+    setPausedAt(null);
   };
 
   const toggle = () => {
     if (ended) return restart();
     setStarted(true);
-    if (!playing && running) setStepStart(performance.now() - (elapsed(performance.now()) / running.seconds) * replayMs(running.seconds));
-    setPlaying((p) => !p);
+    if (playing) setPausedAt(performance.now());
+    else play();
   };
 
   const step = () => {
@@ -231,27 +256,27 @@ export default function Player({ src, viewer }: Props) {
     if (!run.current) return;
     const event = run.current.answer(label);
     setEvents((list) => [...list, event]);
-    setPlaying(true);
+    play();
   };
 
   // The run clock keeps whole seconds. A waiting question is not sped up, so its wait is the real one.
   const kill = () => {
     if (!run.current || !canKill) return;
     const spent = running
-      ? Math.min(running.seconds - 1, Math.floor(elapsed(performance.now())))
+      ? Math.min(running.seconds - 1, Math.floor(elapsed()))
       : Math.floor((performance.now() - stepStart) / 1000);
     const event = run.current.kill(Math.max(0, spent));
     setEvents((list) => [...list, event]);
-    setPlaying(true);
+    play();
   };
 
   let status = 'Press play to replay the run.';
   if (!base) status = 'Loading the recorded run.';
   else if (ended) status = `The run ended: ${last.status.replace('_', ' ')}.`;
   else if (waiting) status = 'The run waits for your answer.';
+  else if (started && !playing) status = 'Paused.';
   else if (running) status = `${running.label} is running. Waits are cut, the times are the recorded ones.`;
   else if (last?.type === 'kill') status = 'The session is gone. The run directory is still there.';
-  else if (started && !playing) status = 'Paused.';
   else if (started) status = 'Replaying.';
 
   const shown = events.length;
@@ -274,7 +299,7 @@ export default function Player({ src, viewer }: Props) {
       <div className="player-panes">
         <section className="session" aria-label="Agent session">
           <header>Agent session</header>
-          <div className="log" ref={log} aria-live="polite" onWheel={onUserScroll} onTouchMove={onUserScroll} onKeyUp={onUserScroll}>
+          <div className="log" ref={log} aria-live="polite" onScroll={onScroll}>
             {events.map((e, i) => {
               const stale = killedAt >= 0 && i < killedAt;
               const cls = stale ? 'item stale' : 'item';
@@ -317,7 +342,7 @@ export default function Player({ src, viewer }: Props) {
                       </span>
                       <span className="name">{e.label}</span>
                       <span className="who">{e.executor}</span>
-                      <span className="time">{done ? clock(done.seconds) : lost ? '' : clock(elapsed(performance.now()))}</span>
+                      <span className="time">{done ? clock(done.seconds) : lost ? '' : clock(elapsed())}</span>
                       <span className="note">{done ? replyNote(done.reply) : lost ? 'the session died' : 'subagent at work'}</span>
                     </p>
                   );
@@ -389,7 +414,7 @@ export default function Player({ src, viewer }: Props) {
                   );
               }
             })}
-            {shown === 0 && demo && (
+            {shown === 0 && demo && !playing && (
               <button type="button" className="start" onClick={toggle}>
                 Play the run
               </button>
