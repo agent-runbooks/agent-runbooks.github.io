@@ -1,0 +1,732 @@
+{
+  "format": 2,
+  "runbook": "runbook-implement-task",
+  "status": "ready",
+  "inputs": {
+    "brief": "brief.md",
+    "repo": "/src/skills",
+    "profile": "profile.md",
+    "checks": "uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen pyright && uv build && (cd skills/agent-runbook-authoring/references && python3 -m unittest test_runbook -v) && (cd skills/runbook-viewer && python3 -m unittest test_view -v) && python3 -m unittest tests.test_readme -v && (cd skills/agent-runbook-authoring/references/runbook-review-loop && cmp ../agent_runbooks.py agent_runbooks.py && python3 flow.py --check)",
+    "statusCommand": "git status --porcelain -- .",
+    "task": "",
+    "scope": "",
+    "maxFixRounds": 2,
+    "top": "claude/fable:high",
+    "strong": "claude/opus:high",
+    "second": "codex/gpt-6.1-sol:high"
+  },
+  "calls": [
+    {
+      "id": "main/preflight",
+      "attempt": 1,
+      "kind": "code",
+      "step": "preflight",
+      "status": "done",
+      "reply": {
+        "clean": true
+      },
+      "note": null,
+      "inputs": {},
+      "files_in": {},
+      "files": {
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "clean": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "clean"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md"
+      },
+      "pid": 71160,
+      "log": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.code.log",
+      "started_at": "2026-11-07T21:34:07Z",
+      "ended_at": "2026-11-07T21:34:07Z"
+    },
+    {
+      "id": "main/implement",
+      "attempt": 1,
+      "kind": "step",
+      "step": "implement",
+      "status": "done",
+      "executor": "strong",
+      "reply": {},
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md"
+      },
+      "files": {
+        "implement.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/01-implement.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "implement.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/01-implement.md"
+      },
+      "started_at": "2026-11-07T21:34:07Z",
+      "ended_at": "2026-11-07T21:43:25Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/checks",
+      "attempt": 1,
+      "kind": "code",
+      "step": "checks",
+      "status": "done",
+      "reply": {
+        "passed": true
+      },
+      "note": null,
+      "inputs": {},
+      "files_in": {},
+      "files": {
+        "checks.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/02-checks.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "passed"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "checks.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/02-checks.md"
+      },
+      "pid": 4900,
+      "log": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/02-checks.code.log",
+      "started_at": "2026-11-07T21:43:25Z",
+      "ended_at": "2026-11-07T21:43:31Z"
+    },
+    {
+      "id": "main/reviews",
+      "attempt": 1,
+      "kind": "parallel",
+      "step": "reviews",
+      "status": "done",
+      "branches": {
+        "a": "done",
+        "b": "done"
+      },
+      "started_at": "2026-11-07T21:43:31Z",
+      "ended_at": "2026-11-07T21:46:06Z"
+    },
+    {
+      "id": "main/reviews/a",
+      "attempt": 1,
+      "kind": "step",
+      "step": "review",
+      "status": "done",
+      "executor": "strong",
+      "reply": {
+        "findings": 1
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {
+        "id_prefix": "a",
+        "strong": "claude/opus:high"
+      },
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md",
+        "implement.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/01-implement.md",
+        "fix-checks.md": null
+      },
+      "files": {
+        "review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/04-review.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "findings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "findings"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/04-review.md"
+      },
+      "started_at": "2026-11-07T21:43:31Z",
+      "ended_at": "2026-11-07T21:46:06Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/reviews/b/review",
+      "attempt": 1,
+      "kind": "step",
+      "step": "review",
+      "status": "done",
+      "executor": "second",
+      "reply": {
+        "findings": 0
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {
+        "id_prefix": "b",
+        "second": "codex/gpt-6.1-sol:high"
+      },
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md",
+        "implement.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/01-implement.md",
+        "fix-checks.md": null
+      },
+      "files": {
+        "review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/05-review.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "findings": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "findings"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/05-review.md"
+      },
+      "started_at": "2026-11-07T21:43:31Z",
+      "ended_at": "2026-11-07T21:46:06Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/triage",
+      "attempt": 1,
+      "kind": "step",
+      "step": "triage",
+      "status": "done",
+      "executor": "top",
+      "reply": {
+        "to_fix": 1
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {
+        "reviews.a.findings": 1,
+        "reviews.b.findings": 0
+      },
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "reviews.a/review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/04-review.md",
+        "reviews.b/review.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/05-review.md"
+      },
+      "files": {
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "to_fix": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "to_fix"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md"
+      },
+      "started_at": "2026-11-07T21:46:06Z",
+      "ended_at": "2026-11-07T21:48:57Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/fix",
+      "attempt": 1,
+      "kind": "step",
+      "step": "fix",
+      "status": "done",
+      "executor": "strong",
+      "reply": {},
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md",
+        "verify.md": null,
+        "rounds.md": null
+      },
+      "files": {
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/07-fix.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/07-fix.md"
+      },
+      "started_at": "2026-11-07T21:48:57Z",
+      "ended_at": "2026-11-07T21:51:49Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/verify",
+      "attempt": 1,
+      "kind": "step",
+      "step": "verify",
+      "status": "done",
+      "executor": "strong",
+      "reply": {
+        "unresolved": 1,
+        "passed": true
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md",
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/07-fix.md",
+        "verify.md": null
+      },
+      "files": {
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/08-verify.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unresolved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "unresolved",
+          "passed"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/08-verify.md"
+      },
+      "started_at": "2026-11-07T21:51:49Z",
+      "ended_at": "2026-11-07T21:53:33Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/fix#2",
+      "attempt": 1,
+      "kind": "step",
+      "step": "fix",
+      "status": "done",
+      "executor": "strong",
+      "reply": {},
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md",
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/08-verify.md",
+        "rounds.md": null
+      },
+      "files": {
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/09-fix.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/09-fix.md"
+      },
+      "started_at": "2026-11-07T21:53:33Z",
+      "ended_at": "2026-11-07T21:54:56Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/verify#2",
+      "attempt": 1,
+      "kind": "step",
+      "step": "verify",
+      "status": "done",
+      "executor": "strong",
+      "reply": {
+        "unresolved": 0,
+        "passed": true
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "triage.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/06-triage.md",
+        "fix.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/09-fix.md",
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/08-verify.md"
+      },
+      "files": {
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/10-verify.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unresolved": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "unresolved",
+          "passed"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "verify.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/10-verify.md"
+      },
+      "started_at": "2026-11-07T21:54:56Z",
+      "ended_at": "2026-11-07T21:56:02Z",
+      "invalid_replies": []
+    },
+    {
+      "id": "main/polish",
+      "attempt": 1,
+      "kind": "step",
+      "step": "polish",
+      "status": "done",
+      "executor": "strong",
+      "reply": {
+        "passed": true
+      },
+      "note": null,
+      "answer": null,
+      "inputs": {},
+      "files_in": {
+        "profile.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/profile.md",
+        "brief.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/brief.md",
+        "preflight.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/00-preflight.md"
+      },
+      "files": {
+        "polish.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/11-polish.md"
+      },
+      "schema": {
+        "type": "object",
+        "description": "With status done, every field but reason is set and reason is null. With failed or blocked, reason is one line and the other fields are null.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "failed",
+              "blocked"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "passed"
+        ],
+        "additionalProperties": false
+      },
+      "writes": {
+        "polish.md": "/src/skills/.agent-runbooks/runs/20261107-link-path-encoding/11-polish.md"
+      },
+      "started_at": "2026-11-07T21:56:02Z",
+      "ended_at": "2026-11-07T21:57:21Z",
+      "invalid_replies": []
+    }
+  ]
+}

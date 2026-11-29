@@ -1,0 +1,199 @@
+---
+import { Code } from 'astro:components';
+import Base from '../layouts/Base.astro';
+import Snippet from '../components/Snippet.astro';
+import Player from '../demo/Player.tsx';
+import { codeDark, codeLight } from '../lib/code-themes.ts';
+
+const flow = `@rb.flow
+def main(ctx):
+    yield implement()
+    budget, used = ctx.inputs.maxFixRounds, 0
+    while True:
+        r = yield review()
+        if r.findings == 0:
+            return end('ready', 'read <run>/review.md')
+        if used >= budget:
+            a = yield ask_rounds()
+            if a.choice == 'stop':
+                return end('needs_attention', 'read <run>/review.md')
+            budget += a.rounds
+        yield fix()
+        used += 1`;
+
+const ask =
+  'Write a runbook for our dependency upgrades: bump the package, run the checks, fix what broke, add the changelog line.';
+---
+<Base
+  title="agent-runbooks: procedures a coding agent runs step by step"
+  description="A runbook is an Agent Skill with prompt files for the steps and a short flow.py that decides which step comes next. Watch a recorded run and write your own."
+>
+  <section class="wrap hero">
+    <h1>A procedure your coding agent runs step by step</h1>
+    <p class="lede">
+      A runbook is an ordinary Agent Skill: prompt files for the steps and a short <code>flow.py</code> that decides
+      which step comes next. The session carries each step out through a subagent.
+    </p>
+    <p class="actions">
+      <a class="btn btn-primary" href="#write-your-own">Write your own</a>
+      <a class="btn btn-ghost" href="/how-it-works/">How it works</a>
+    </p>
+  </section>
+
+  <section class="replay" id="demo">
+    <div class="wrap">
+      <div class="replay-head">
+        <h2>A recorded run, replayed</h2>
+        <p>Answer its question yourself, or kill the session as often as you like and watch a new one pick the run up.</p>
+      </div>
+      <Player client:load src="/demo/base.json" viewer="/viewer/index.html" />
+      <p class="replay-note">
+        A run of runbook-review-loop on a demo repository, with the waits cut. The log is the output of the engine,
+        and the lines of the human are filled in. The recorded run was never interrupted: what follows a kill is
+        computed in your browser, by code the build checks against the real engine.{' '}
+        <a href="https://github.com/agent-runbooks/skills/tree/main/tests/fixtures/20261031-slugify-max-length">The run directory</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="wrap block" id="write-your-own">
+    <div class="block-head">
+      <h2>Turn a procedure you repeat into a runbook</h2>
+      <a class="more-link" href="/guides/first-runbook/">The guide to a first runbook</a>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Install the skill</h3>
+        <Snippet text="npx skills add agent-runbooks/skills" label="the install command" />
+        <p>
+          For Claude Code, Codex, opencode, Cursor and others. Needs Python 3.9 or newer and a harness whose session
+          can launch subagents.
+        </p>
+      </li>
+      <li>
+        <h3>Ask your session for a runbook</h3>
+        <Snippet text={ask} label="the request" wrap />
+        <p>
+          The skill writes the prompts, <code>flow.py</code> and the execution rules with you. The finished runbook
+          runs where the skill is not installed.
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="wrap block">
+    <div class="block-head">
+      <h2>What a runbook is made of</h2>
+      <a class="more-link" href="/how-it-works/">How it works</a>
+    </div>
+    <div class="anatomy">
+      <Code code={flow} lang="python" themes={{ light: codeLight, dark: codeDark }} defaultColor={false} />
+      <dl>
+        <div>
+          <dt>Steps are prompt files</dt>
+          <dd>
+            A step names its executor by description, such as "a model from another vendor". The session maps it onto
+            what it can launch.
+          </dd>
+        </div>
+        <div>
+          <dt><code>flow.py</code> computes what comes next</dt>
+          <dd>The session launches what it prints and passes the reply back. It never decides the order.</dd>
+        </div>
+        <div>
+          <dt>A run is a directory of files</dt>
+          <dd>
+            Steps hand work to each other through files. An interrupted run resumes from <code>state.json</code> in
+            any session.
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap block pair">
+    <div>
+      <div class="block-head">
+        <h2>Example runbooks</h2>
+        <a class="more-link" href="/gallery/">Gallery</a>
+      </div>
+      <ul class="runbooks">
+        <li>
+          <a href="/gallery/#runbook-review-loop">runbook-review-loop</a>
+          <p>One code change: a coder and a reviewer in a loop until no findings are left.</p>
+        </li>
+        <li>
+          <a href="/gallery/#runbook-implement-task">runbook-implement-task</a>
+          <p>One coding task: checks, two reviews by different models, triage, a polish pass.</p>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div class="block-head">
+        <h2>Where a runbook does not fit</h2>
+        <a class="more-link" href="/compare/">Compare</a>
+      </div>
+      <ul class="limits">
+        <li>A task that happens once. That is a prompt or a workflow script.</li>
+        <li>A mass job with hundreds of agents.</li>
+        <li>A run that must stay under a spending limit. A runbook has none.</li>
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: 48px 56px; text-align: center; }
+  .hero h1 { max-width: 18ch; margin-inline: auto; }
+  .hero .lede { max-width: 38em; margin: 22px auto 0; font: 350 20px/1.6 var(--font-read); }
+  .actions { margin-top: 30px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+  /* The night band holds the replay. */
+  .replay {
+    padding-block: 48px 40px;
+    color: var(--night-text);
+    background: radial-gradient(ellipse 50% 70% at 100% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%), var(--night);
+  }
+  .replay-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 28px; margin-bottom: 24px; }
+  .replay-head h2 { color: var(--night-ink); }
+  .replay-head p { font-size: 17px; }
+  .replay-note { margin-top: 18px; max-width: 62em; font: 400 14.5px/1.6 var(--font-read); color: var(--night-muted); }
+  .replay-note a { color: var(--night-text); }
+
+  .block { margin-top: 88px; }
+
+  .steps { list-style: none; counter-reset: step; margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; }
+  .steps li { counter-increment: step; display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .steps h3 { display: flex; align-items: center; gap: 12px; }
+  .steps h3::before {
+    content: counter(step);
+    width: 1.75em; height: 1.75em; flex: none; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent-ink);
+    font: 700 0.8em/1 var(--font-display);
+  }
+  .steps p { font-size: 16px; line-height: 1.6; color: var(--muted); }
+
+  .anatomy { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px 48px; align-items: start; }
+  dl { display: grid; gap: 22px; }
+  dt { font: 700 19px/1.3 var(--font-display); color: var(--ink); letter-spacing: -0.01em; }
+  dd { margin-top: 4px; font-size: 16.5px; line-height: 1.6; }
+
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; align-items: start; }
+  .pair h2 { font-size: 1.6rem; }
+  .runbooks { list-style: none; }
+  .runbooks li { padding: 18px 0; border-bottom: 1px solid var(--hair); }
+  .runbooks a { font: 700 17px/1.3 var(--font-code); color: var(--ink); }
+  .runbooks a::before { content: '~/'; color: var(--accent); font-weight: 500; }
+  .runbooks p { margin-top: 6px; font-size: 16px; line-height: 1.55; color: var(--muted); }
+  .limits { list-style: none; margin-top: 18px; display: grid; gap: 10px; font-size: 16.5px; }
+  .limits li { position: relative; padding-left: 1.5em; }
+  .limits li::before { content: ''; position: absolute; left: 0.3em; top: 0.68em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  @media (max-width: 860px) {
+    .hero { padding-block: 28px 40px; }
+    .hero .lede { font-size: 18px; }
+    .steps, .anatomy, .pair { grid-template-columns: minmax(0, 1fr); }
+    .block { margin-top: 64px; }
+  }
+</style>

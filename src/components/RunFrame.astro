@@ -1,0 +1,10 @@
+---
+// A finished run on the runbook-viewer page, read from a recorded snapshot.
+interface Props { run: string; title: string }
+const { run, title } = Astro.props;
+---
+<iframe class="run-frame" src={`/viewer/index.html?src=../runs/${run}.json`} title={title} loading="lazy"></iframe>
+
+<style>
+  .run-frame { display: block; width: 100%; height: clamp(440px, 68vh, 620px); border: 1px solid var(--hair-strong); border-radius: 16px; }
+</style>

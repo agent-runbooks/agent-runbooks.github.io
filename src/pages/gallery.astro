@@ -1,0 +1,98 @@
+---
+import Base from '../layouts/Base.astro';
+import Snippet from '../components/Snippet.astro';
+import RunFrame from '../components/RunFrame.astro';
+
+const runbooks = [
+  {
+    name: 'runbook-review-loop',
+    gives: 'One code change: a coder and a reviewer in a loop until no findings are left. The changes stay uncommitted.',
+    needs: 'Nothing beyond the skill. Both executors are subagents of your session.',
+    install: 'npx skills add agent-runbooks/gallery --skill runbook-review-loop -g',
+    run: '20261031-slugify-max-length',
+    runNote: 'A finished run: three reviews, one question to the human, 7 minutes of subagent time.',
+  },
+  {
+    name: 'runbook-implement-task',
+    gives: "One coding task: the project's checks, two reviews by different models, triage of their findings, a polish pass. The changes stay uncommitted.",
+    needs: 'throng-mcp, so the two reviews go to models of different vendors.',
+    install: 'npx skills add agent-runbooks/gallery --skill runbook-implement-task -g',
+    run: '20261107-link-path-encoding',
+    runNote: 'A finished run: the two reviewers disagreed, triage confirmed the finding, and verification sent the fix back once.',
+  },
+];
+---
+<Base
+  title="Gallery"
+  description="Working runbooks to use as they are or to take ideas from, each with a finished run: runbook-review-loop and runbook-implement-task."
+>
+  <div class="page-wrap page-wide">
+    <header class="page-head">
+      <h1>Example runbooks</h1>
+      <p>Working runbooks, each with a finished run. Use them as they are, or take ideas from them for your own.</p>
+    </header>
+
+    {runbooks.map((r) => (
+      <section class="runbook" id={r.name}>
+        <div class="about">
+          <div>
+            <h2>{r.name}</h2>
+            <a class="more-link" href={`https://github.com/agent-runbooks/gallery/tree/main/skills/${r.name}`}>Source and README</a>
+          </div>
+          <dl>
+            <div><dt>What it does</dt><dd>{r.gives}</dd></div>
+            <div><dt>Requires</dt><dd>{r.needs}</dd></div>
+          </dl>
+        </div>
+        <figure>
+          <RunFrame run={r.run} title={`A finished run of ${r.name} on the runbook-viewer page`} />
+          <figcaption>{r.runNote}</figcaption>
+        </figure>
+        <div class="try">
+          <p>To run it yourself:</p>
+          <Snippet text={r.install} label={`the install command of ${r.name}`} />
+        </div>
+      </section>
+    ))}
+
+    <section class="notes">
+      <div>
+        <h2>Start from one of them</h2>
+        <p>
+          Copy the runbook into your skills directory under another name and edit <code>flow.py</code> and the
+          prompts of the copy. An update of the installed skill overwrites edits made in place.
+        </p>
+      </div>
+      <div>
+        <h2>Watch your own run</h2>
+        <p>
+          The pages above are{' '}
+          <a href="https://github.com/agent-runbooks/skills/tree/main/skills/runbook-viewer">runbook-viewer</a>. It
+          follows a run live on localhost, with the log and the output files of each step.
+        </p>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .runbook { margin-top: 64px; padding: 32px; border-radius: 24px; background: var(--card); border: 1px solid var(--hair); box-shadow: var(--shadow); display: grid; gap: 24px; }
+  .about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 48px; align-items: start; }
+  .about h2 { font: 700 1.6rem/1.2 var(--font-code); letter-spacing: -0.02em; overflow-wrap: anywhere; margin-bottom: 12px; }
+  .about h2::before { content: '~/'; color: var(--accent); font-weight: 500; }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+  dt { font: 700 15px/1.4 var(--font-display); color: var(--ink); }
+  dd { margin-top: 4px; font-size: 16px; line-height: 1.55; }
+  figcaption { margin-top: 12px; font: 400 15px/1.5 var(--font-read); color: var(--muted); }
+  .try { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; align-items: center; }
+  .try p { font: 600 15px/1.4 var(--font-display); color: var(--ink); }
+
+  .notes { margin-top: 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 48px; }
+  .notes h2 { font-size: 1.5rem; margin-bottom: 12px; }
+  .notes p { font-size: 16.5px; line-height: 1.62; }
+
+  @media (max-width: 860px) {
+    .runbook { padding: 20px; border-radius: 18px; margin-top: 40px; }
+    .about, dl, .notes, .try { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

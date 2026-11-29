@@ -1,0 +1,33 @@
+---
+// A block of text the visitor copies: a command or a line for the agent session.
+interface Props { text: string; label: string; wrap?: boolean }
+const { text, label, wrap = false } = Astro.props;
+---
+<div class="snippet">
+  <pre class:list={{ wrap }}><code>{text}</code></pre>
+  <button type="button" data-copy={text} aria-label={`Copy ${label}`}>Copy</button>
+</div>
+
+<style>
+  .snippet { position: relative; min-width: 0; }
+  pre { padding: 18px 88px 18px 22px; border-radius: 14px; }
+  pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-read); font-size: 16px; line-height: 1.55; }
+  pre.wrap code { font: inherit; }
+  button {
+    position: absolute; top: 11px; right: 11px;
+    padding: 7px 12px; border: 0; border-radius: 999px;
+    background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--code-edge);
+    font: 600 13.5px/1 var(--font-display); cursor: pointer;
+  }
+  button:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+</style>
+
+<script>
+  document.addEventListener('click', async (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-copy]');
+    if (!button) return;
+    await navigator.clipboard.writeText(button.dataset.copy ?? '');
+    button.textContent = 'Copied';
+    setTimeout(() => (button.textContent = 'Copy'), 1600);
+  });
+</script>

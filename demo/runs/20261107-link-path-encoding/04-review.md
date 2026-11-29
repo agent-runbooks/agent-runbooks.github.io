@@ -1,0 +1,6 @@
+### a1: On Windows the encoded link points nowhere
+
+file: skills/agent-runbook-authoring/references/agent_runbooks.py:1675
+failure_scenario: On Windows a run in `C:\Users\max\run` ends with a table whose links read `[01-a.md](C%3A%5CUsers%5Cmax%5Crun%5C01-a.md)`, a relative URL that no renderer resolves to the file, so every link in the end table is dead, where before the change it was `C:\Users\max\run\01-a.md`, which editors such as VS Code open.
+
+The engine treats Windows as a supported platform: `agent_runbooks.py:2556` handles the ANSI code page of a Windows pipe, and the 2.2.0 changelog mentions it. `urllib.parse.quote` with the default `safe='/'` encodes `:` as `%3A` and `\` as `%5C`. Check: `python3 -c "import urllib.parse; print(urllib.parse.quote('C:\\\\Users\\\\max\\\\run\\\\01-a.md'))"` prints `C%3A%5CUsers%5Cmax%5Crun%5C01-a.md`. The brief asks for plain `quote`, so this is a regression the brief did not foresee. The coder noted it in `01-implement.md` (Decisions) and left it. Fix options: quote a forward-slash form on Windows, `urllib.parse.quote(path.replace(os.sep, '/'), safe='/:')`, which gives `C:/Users/max/run/01-a.md` and leaves POSIX output as it is now, or accept the regression and say in the 2.2.2 changelog entry that links on Windows no longer open.

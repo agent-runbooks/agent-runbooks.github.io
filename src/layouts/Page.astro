@@ -1,0 +1,16 @@
+---
+// Long-form page: a head and prose in one centred column.
+import Base from './Base.astro';
+interface Meta { title: string; description: string; lede?: string }
+type Props = Meta | { frontmatter: Meta };
+const { title, description, lede } = 'frontmatter' in Astro.props ? Astro.props.frontmatter : Astro.props;
+---
+<Base title={title} description={description}>
+  <div class="page-wrap">
+    <header class="page-head">
+      <h1>{title}</h1>
+      {lede && <p>{lede}</p>}
+    </header>
+    <div class="prose"><slot /></div>
+  </div>
+</Base>
