@@ -22,7 +22,7 @@ A runbook is written ahead of time, for a procedure that will come up again: the
 
 ## You can read it
 
-The steps are prompt files, and the flow is one short Python function that calls them: a loop is a `while`, a branch an `if`, steps that run together a `parallel(...)`. A reviewer reads the prompts as prompts and the flow as a page of control flow with nothing else in it. The cold read in [`review-checklist.md`](https://github.com/agent-runbooks/skills/blob/df408a7d356735b60c4d1e3f68ec3cb92231655b/skills/agent-runbook-authoring/references/review-checklist.md) checks that a model reads it the same way.
+The steps are prompt files, and the flow is one short Python function that calls them: a loop is a `while`, a branch an `if`, steps that run together a `parallel(...)`. A reviewer reads the prompts as prompts and the flow as a page of control flow with nothing else in it. The cold read in [`review-checklist.md`](https://github.com/agent-runbooks/skills/blob/69163d3cce738927940711b9322729a3e1c3be16/skills/agent-runbook-authoring/references/review-checklist.md) checks that a model reads it the same way.
 
 In a workflow script or an orchestrator app the prompts are strings inside the code, and the control flow is the code. Reviewing one is reading a program.
 

@@ -601,7 +601,10 @@ def build_viewer(view: Any, viewer: str) -> None:
     out = os.path.join(PUBLIC, 'viewer')
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    for name in ('page.js', 'marked.umd.js', 'marked-LICENSE.md'):
+    # Everything view.py serves next to the page, and the licenses of what it ships.
+    served = {name for name, _ in view.STATIC.values()} - {'page.html'}
+    licenses = {name for name in os.listdir(viewer) if 'LICENSE' in name}
+    for name in sorted(served | licenses):
         shutil.copyfile(os.path.join(viewer, name), os.path.join(out, name))
     shutil.copyfile(os.path.join(DEMO, 'shim.js'), os.path.join(out, 'shim.js'))
     # A <meta> policy cannot carry frame-ancestors, and the site embeds the page in an iframe anyway.
@@ -623,7 +626,7 @@ def scan(paths: list[str]) -> None:
     for root in paths:
         for folder, _, names in os.walk(root):
             for name in names:
-                if name == FINDER:
+                if name == FINDER or name.endswith('.woff2'):
                     continue
                 path = os.path.join(folder, name)
                 text = read(path)

@@ -33,6 +33,25 @@
     return realSetTimeout(fn, ms, ...rest);
   };
 
+  // In an iframe scrollIntoView also scrolls the page that embeds it, so a new step would pull the visitor
+  // back to the frame. This keeps the scroll inside the frame: the nearest scrolling box, or the document.
+  if (window.parent !== window) {
+    Element.prototype.scrollIntoView = function () {
+      const rect = this.getBoundingClientRect();
+      for (let box = this.parentElement; box; box = box.parentElement) {
+        if (!/(auto|scroll)/.test(getComputedStyle(box).overflowY) || box.scrollHeight <= box.clientHeight) continue;
+        const frame = box.getBoundingClientRect();
+        if (rect.top < frame.top) box.scrollTop -= frame.top - rect.top;
+        else if (rect.bottom > frame.bottom) box.scrollTop += rect.bottom - frame.bottom;
+        return;
+      }
+      const root = document.scrollingElement;
+      if (!root) return;
+      if (rect.top < 0) root.scrollTop += rect.top;
+      else if (rect.bottom > window.innerHeight) root.scrollTop += rect.bottom - window.innerHeight;
+    };
+  }
+
   window.__demo = {
     set(data) {
       current = { state: data.state, files: data.files || {} };
